@@ -116,7 +116,6 @@
     <Compile Include="breadcrumb.cs" />
     <Compile Include="LethalESP.cs" />
     <Compile Include="LethalESPRunner.cs" />
-    <Compile Include="NightVision.cs" />
     <Compile Include="Patches.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Render.cs" />

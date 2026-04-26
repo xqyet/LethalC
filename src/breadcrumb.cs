@@ -1,60 +1,70 @@
-﻿using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
+using System.Collections.Generic;
 using UnityEngine.InputSystem;
 
 namespace LethalESP
 {
     public class Breadcrumb : MonoBehaviour
     {
-        private LineRenderer lineRenderer;
-        private List<Vector3> trailPoints = new List<Vector3>();
-        private Transform player;
-        private float pointSpacing = 1.0f; // minimum distance before placing new breadcrumb
-        private Vector3 lastPoint;
+        private readonly List<Vector3> points = new List<Vector3>();
 
-        private void Awake()
+        private float timer = 0f;
+        private float pointInterval = 0.5f;
+        private float minDistance = 1.5f;
+
+        void Start()
         {
-            // Create the line renderer object
-            GameObject lineObject = new GameObject("BreadcrumbTrail");
-            lineRenderer = lineObject.AddComponent<LineRenderer>();
-
-            // Configure line appearance
-            lineRenderer.positionCount = 0;
-            lineRenderer.material = new Material(Shader.Find("Sprites/Default"));
-            lineRenderer.startColor = new Color(0f, 1f, 0f, 0.5f); // transparent green
-            lineRenderer.endColor = new Color(0f, 1f, 0f, 0.5f);
-            lineRenderer.startWidth = 0.05f;
-            lineRenderer.endWidth = 0.05f;
-            lineRenderer.numCapVertices = 2;
-            lineRenderer.useWorldSpace = true;
-
-            // Track player
-            player = GameNetworkManager.Instance?.localPlayerController?.transform;
-
-            if (player != null)
-                lastPoint = player.position;
+            Debug.Log("[Breadcrumb] Breadcrumb component started");
         }
 
-        private void Update()
+        void Update()
         {
-            // Press F9 to clear trail
-            if (Keyboard.current.f9Key.wasPressedThisFrame)
-            {
-                trailPoints.Clear();
-                lineRenderer.positionCount = 0;
-                return;
-            }
+            if (GameNetworkManager.Instance == null) return;
 
+            var player = GameNetworkManager.Instance.localPlayerController;
             if (player == null) return;
 
-            float distance = Vector3.Distance(player.position, lastPoint);
-            if (distance >= pointSpacing)
+            timer += Time.deltaTime;
+
+            if (timer >= pointInterval)
             {
-                trailPoints.Add(player.position);
-                lineRenderer.positionCount = trailPoints.Count;
-                lineRenderer.SetPosition(trailPoints.Count - 1, player.position);
-                lastPoint = player.position;
+                timer = 0f;
+
+                Vector3 pos = player.transform.position + Vector3.up * 0.5f;
+
+                if (points.Count == 0 || Vector3.Distance(points[points.Count - 1], pos) >= minDistance)
+                {
+                    points.Add(pos);
+                    Debug.Log("[Breadcrumb] Points: " + points.Count);
+                }
             }
+
+            if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame)
+            {
+                points.Clear();
+                Debug.Log("[Breadcrumb] Cleared");
+            }
+        }
+
+
+        private void DrawLine(Vector2 start, Vector2 end, Color color, float width)
+        {
+            Color oldColor = GUI.color;
+            Matrix4x4 oldMatrix = GUI.matrix;
+
+            GUI.color = color;
+
+            float angle = Vector3.Angle(end - start, Vector2.right);
+            if (start.y > end.y) angle = -angle;
+
+            GUIUtility.RotateAroundPivot(angle, start);
+            GUI.DrawTexture(
+                new Rect(start.x, start.y, Vector2.Distance(start, end), width),
+                Texture2D.whiteTexture
+            );
+
+            GUI.matrix = oldMatrix;
+            GUI.color = oldColor;
         }
     }
 }
