@@ -8,13 +8,8 @@ namespace LethalESP
 
         void Update()
         {
-            LethalESP.Instance?.UpdateESP();
-
-            if (!hasInitialized && LethalESP.Instance != null)
             {
-                NightVision.Create();
-                gameObject.AddComponent<Breadcrumb>();
-                hasInitialized = true;
+                LethalESP.Instance?.UpdateESP();
             }
         }
 
